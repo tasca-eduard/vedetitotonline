@@ -1,0 +1,121 @@
+.listContainer {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.channelItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  transition: background 0.15s;
+  text-align: left;
+}
+
+.channelItem:hover {
+  background: var(--bg-hover);
+}
+
+.channelItemActive {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--accent);
+}
+
+.channelItemOffline {
+  opacity: 0.4;
+}
+
+.logo {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+  letter-spacing: 0.5px;
+}
+
+.logoSquare {
+  border-radius: 6px;
+}
+
+.logoCircle {
+  border-radius: 50%;
+}
+
+.logoDiamond {
+  border-radius: 6px;
+  transform: rotate(45deg);
+}
+
+.logoDiamond span {
+  transform: rotate(-45deg);
+  display: block;
+}
+
+.channelInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.channelName {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.channelCategory {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.statusLive {
+  background: var(--success);
+  box-shadow: 0 0 6px var(--success);
+}
+
+.statusOffline {
+  background: var(--error);
+}
+
+.nowPlaying {
+  font-size: 10px;
+  color: var(--accent);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  flex-shrink: 0;
+}
+
+.emptyState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+@media (max-width: 899px) {
+  .listContainer {
+    padding: 4px 8px;
+  }
+}
