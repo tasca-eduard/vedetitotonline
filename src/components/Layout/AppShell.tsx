@@ -63,11 +63,13 @@ export function AppShell({ data }: AppShellProps) {
         <Player
           videoRef={player.videoRef}
           isMuted={player.isMuted}
+          volume={player.volume}
           isLoading={player.isLoading}
           hasError={player.hasError}
           errorMessage={player.errorMessage}
           hasChannel={activeChannel !== null}
           toggleMute={player.toggleMute}
+          setVolume={player.setVolume}
         />
       </div>
       <div className={styles.sidebar}>

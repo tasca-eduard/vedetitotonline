@@ -26,12 +26,8 @@
 }
 
 .loadingSpinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid var(--border);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+  color: var(--accent);
+  animation: spin 1s linear infinite;
 }
 
 @keyframes spin {
@@ -53,9 +49,7 @@
 }
 
 .errorIcon {
-  font-size: 32px;
   color: var(--error);
-  line-height: 1;
 }
 
 .errorText {
@@ -63,53 +57,96 @@
   font-size: 14px;
 }
 
-.muteButton {
+/* Controls bar */
+.controls {
   position: absolute;
   bottom: 16px;
   right: 16px;
   z-index: 3;
-  width: 44px;
-  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(0, 0, 0, 0.75);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.playerContainer:hover .controls {
+  opacity: 1;
+}
+
+/* Always visible on touch devices */
+@media (hover: none) {
+  .controls {
+    opacity: 1;
+  }
+}
+
+.muteButton {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.7);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  width: 32px;
+  height: 32px;
   color: var(--text-primary);
-  font-size: 20px;
+  border-radius: 4px;
   transition: background 0.15s;
+  flex-shrink: 0;
 }
 
 .muteButton:hover {
-  background: rgba(99, 102, 241, 0.3);
+  background: rgba(255, 255, 255, 0.1);
 }
 
-.mutePrompt {
-  position: absolute;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 3;
-  padding: 8px 16px;
-  background: rgba(0, 0, 0, 0.8);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  color: var(--text-primary);
-  font-size: 13px;
-  white-space: nowrap;
-  animation: fadeIn 0.3s ease-out;
+/* Volume slider */
+.volumeSlider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 80px;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
+.volumeSlider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-primary);
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.volumeSlider::-webkit-slider-thumb:hover {
+  background: var(--accent);
+}
+
+.volumeSlider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-primary);
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.volumeSlider::-moz-range-thumb:hover {
+  background: var(--accent);
+}
+
+.volumeSlider::-moz-range-track {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
 }
 
 .placeholder {
@@ -121,11 +158,6 @@
   justify-content: center;
   gap: 12px;
   color: var(--text-muted);
-}
-
-.placeholderIcon {
-  font-size: 48px;
-  line-height: 1;
 }
 
 .placeholderText {

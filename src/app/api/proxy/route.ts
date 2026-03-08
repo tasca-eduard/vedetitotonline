@@ -2,6 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "*";
 
+// Some streams require specific Referer headers
+const REFERER_MAP: Record<string, string> = {
+  "romaniatv.net": "https://www.romaniatv.net/",
+  "antenaplay.ro": "https://www.antenaplay.ro/",
+  "kanald.ro": "https://www.kanald.ro/",
+};
+
+function getReferer(hostname: string): string | null {
+  for (const [domain, referer] of Object.entries(REFERER_MAP)) {
+    if (hostname.includes(domain)) return referer;
+  }
+  return null;
+}
+
 function addCorsHeaders(response: NextResponse): NextResponse {
   response.headers.set("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
   response.headers.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
@@ -12,10 +26,18 @@ function addCorsHeaders(response: NextResponse): NextResponse {
   return response;
 }
 
-export async function OPTIONS() {
-  return addCorsHeaders(
-    new NextResponse(null, { status: 204 })
+function isM3U8(contentType: string, url: string): boolean {
+  return (
+    contentType.includes("mpegurl") ||
+    contentType.includes("m3u8") ||
+    contentType.includes("apple") ||
+    url.endsWith(".m3u8") ||
+    url.includes(".m3u8?")
   );
+}
+
+export async function OPTIONS() {
+  return addCorsHeaders(new NextResponse(null, { status: 204 }));
 }
 
 export async function GET(request: NextRequest) {
@@ -27,7 +49,6 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Validate URL
   let parsedUrl: URL;
   try {
     parsedUrl = new URL(url);
@@ -37,7 +58,6 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Only allow http/https
   if (!["http:", "https:"].includes(parsedUrl.protocol)) {
     return addCorsHeaders(
       NextResponse.json({ error: "Invalid protocol" }, { status: 400 })
@@ -45,10 +65,20 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const headers: Record<string, string> = {
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    };
+
+    const referer = getReferer(parsedUrl.hostname);
+    if (referer) {
+      headers["Referer"] = referer;
+      headers["Origin"] = new URL(referer).origin;
+    }
+
     const response = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-      },
+      headers,
+      redirect: "follow",
     });
 
     if (!response.ok) {
@@ -63,22 +93,39 @@ export async function GET(request: NextRequest) {
     const contentType = response.headers.get("content-type") || "";
     const body = await response.arrayBuffer();
 
-    // If this is an M3U8 manifest, rewrite relative URLs to go through the proxy
-    if (
-      contentType.includes("mpegurl") ||
-      contentType.includes("m3u8") ||
-      url.endsWith(".m3u8")
-    ) {
-      let text = new TextDecoder().decode(body);
-      const baseUrl = url.substring(0, url.lastIndexOf("/") + 1);
+    // Determine the final URL after redirects
+    const finalUrl = response.url || url;
+    let finalParsed: URL;
+    try {
+      finalParsed = new URL(finalUrl);
+    } catch {
+      finalParsed = parsedUrl;
+    }
 
-      // Rewrite relative URLs in the manifest
-      text = text.replace(/^(?!#)(?!https?:\/\/)(.+\.(?:m3u8|ts|aac|mp4|fmp4|cmfv|cmfa))$/gm, (match) => {
-        const absoluteUrl = match.startsWith("/")
-          ? `${parsedUrl.protocol}//${parsedUrl.host}${match}`
-          : `${baseUrl}${match}`;
-        return `/api/proxy?url=${encodeURIComponent(absoluteUrl)}`;
-      });
+    if (isM3U8(contentType, finalUrl)) {
+      let text = new TextDecoder().decode(body);
+      const baseUrl = finalUrl.substring(0, finalUrl.lastIndexOf("/") + 1);
+
+      // Rewrite relative URLs in the manifest to go through proxy
+      text = text.replace(
+        /^(?!#)(?!https?:\/\/)(\S+)$/gm,
+        (match) => {
+          const trimmed = match.trim();
+          if (!trimmed) return match;
+          const absoluteUrl = trimmed.startsWith("/")
+            ? `${finalParsed.protocol}//${finalParsed.host}${trimmed}`
+            : `${baseUrl}${trimmed}`;
+          return `/api/proxy?url=${encodeURIComponent(absoluteUrl)}`;
+        }
+      );
+
+      // Also rewrite absolute URLs that point to the same host
+      text = text.replace(
+        /^(https?:\/\/\S+)$/gm,
+        (match) => {
+          return `/api/proxy?url=${encodeURIComponent(match.trim())}`;
+        }
+      );
 
       return addCorsHeaders(
         new NextResponse(text, {
@@ -90,7 +137,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // For segments (ts, aac, etc.), stream through
+    // For segments (ts, aac, etc.), pass through
     return addCorsHeaders(
       new NextResponse(body, {
         headers: {
@@ -99,7 +146,7 @@ export async function GET(request: NextRequest) {
         },
       })
     );
-  } catch (error) {
+  } catch {
     return addCorsHeaders(
       NextResponse.json(
         { error: "Failed to fetch stream" },

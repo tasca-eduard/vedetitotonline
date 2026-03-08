@@ -8,10 +8,12 @@ import type { Channel } from "@/lib/types";
 interface UsePlayerReturn {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   isMuted: boolean;
+  volume: number;
   isLoading: boolean;
   hasError: boolean;
   errorMessage: string;
   toggleMute: () => void;
+  setVolume: (volume: number) => void;
   loadChannel: (channel: Channel) => void;
 }
 
@@ -19,6 +21,7 @@ export function usePlayer(): UsePlayerReturn {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
   const [isMuted, setIsMuted] = useState(true);
+  const [volume, setVolumeState] = useState(0.8);
   const [isLoading, setIsLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -169,6 +172,21 @@ export function usePlayer(): UsePlayerReturn {
     setIsMuted(video.muted);
   }, []);
 
+  const setVolume = useCallback((val: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    const clamped = Math.max(0, Math.min(1, val));
+    video.volume = clamped;
+    setVolumeState(clamped);
+    if (clamped === 0) {
+      video.muted = true;
+      setIsMuted(true);
+    } else if (video.muted) {
+      video.muted = false;
+      setIsMuted(false);
+    }
+  }, []);
+
   useEffect(() => {
     return () => {
       destroyHls();
@@ -178,10 +196,12 @@ export function usePlayer(): UsePlayerReturn {
   return {
     videoRef,
     isMuted,
+    volume,
     isLoading,
     hasError,
     errorMessage,
     toggleMute,
+    setVolume,
     loadChannel,
   };
 }
